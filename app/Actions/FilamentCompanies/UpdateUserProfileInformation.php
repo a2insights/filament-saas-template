@@ -1,8 +1,7 @@
 <?php
 
 namespace App\Actions\FilamentCompanies;
-
-use A2Insights\FilamentSaas\User\User;
+use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;

@@ -1,69 +1,108 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Policies;
 
+use App\Models\User;
 use HusamTariq\FilamentDatabaseSchedule\Models\Schedule;
 use Illuminate\Auth\Access\HandlesAuthorization;
-use Illuminate\Foundation\Auth\User as AuthUser;
 
 class SchedulePolicy
 {
     use HandlesAuthorization;
 
-    public function viewAny(AuthUser $authUser): bool
+    /**
+     * Determine whether the user can view any models.
+     */
+    public function viewAny(User $user): bool
     {
-        return $authUser->can('ViewAny:Schedule');
+        return $user->can('view_any_schedule');
     }
 
-    public function view(AuthUser $authUser, Schedule $schedule): bool
+    /**
+     * Determine whether the user can view the model.
+     */
+    public function view(User $user, Schedule $schedule): bool
     {
-        return $authUser->can('View:Schedule');
+        return $user->can('view_schedule');
     }
 
-    public function create(AuthUser $authUser): bool
+    /**
+     * Determine whether the user can create models.
+     */
+    public function create(User $user): bool
     {
-        return $authUser->can('Create:Schedule');
+        return $user->can('create_schedule');
     }
 
-    public function update(AuthUser $authUser, Schedule $schedule): bool
+    /**
+     * Determine whether the user can update the model.
+     */
+    public function update(User $user, Schedule $schedule): bool
     {
-        return $authUser->can('Update:Schedule');
+        return $user->can('update_schedule');
     }
 
-    public function delete(AuthUser $authUser, Schedule $schedule): bool
+    /**
+     * Determine whether the user can delete the model.
+     */
+    public function delete(User $user, Schedule $schedule): bool
     {
-        return $authUser->can('Delete:Schedule');
+        return $user->can('delete_schedule');
     }
 
-    public function restore(AuthUser $authUser, Schedule $schedule): bool
+    /**
+     * Determine whether the user can bulk delete.
+     */
+    public function deleteAny(User $user): bool
     {
-        return $authUser->can('Restore:Schedule');
+        return $user->can('delete_any_schedule');
     }
 
-    public function forceDelete(AuthUser $authUser, Schedule $schedule): bool
+    /**
+     * Determine whether the user can permanently delete.
+     */
+    public function forceDelete(User $user, Schedule $schedule): bool
     {
-        return $authUser->can('ForceDelete:Schedule');
+        return $user->can('force_delete_schedule');
     }
 
-    public function forceDeleteAny(AuthUser $authUser): bool
+    /**
+     * Determine whether the user can permanently bulk delete.
+     */
+    public function forceDeleteAny(User $user): bool
     {
-        return $authUser->can('ForceDeleteAny:Schedule');
+        return $user->can('force_delete_any_schedule');
     }
 
-    public function restoreAny(AuthUser $authUser): bool
+    /**
+     * Determine whether the user can restore.
+     */
+    public function restore(User $user, Schedule $schedule): bool
     {
-        return $authUser->can('RestoreAny:Schedule');
+        return $user->can('restore_schedule');
     }
 
-    public function replicate(AuthUser $authUser, Schedule $schedule): bool
+    /**
+     * Determine whether the user can bulk restore.
+     */
+    public function restoreAny(User $user): bool
     {
-        return $authUser->can('Replicate:Schedule');
+        return $user->can('restore_any_schedule');
     }
 
-    public function reorder(AuthUser $authUser): bool
+    /**
+     * Determine whether the user can replicate.
+     */
+    public function replicate(User $user, Schedule $schedule): bool
     {
-        return $authUser->can('Reorder:Schedule');
+        return $user->can('replicate_schedule');
+    }
+
+    /**
+     * Determine whether the user can reorder.
+     */
+    public function reorder(User $user): bool
+    {
+        return $user->can('reorder_schedule');
     }
 }

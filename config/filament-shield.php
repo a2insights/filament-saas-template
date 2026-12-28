@@ -19,8 +19,7 @@ return [
     */
 
     'shield_resource' => [
-        'should_register_navigation' => false,
-        'slug' => 'shield/roles',
+        'slug' => 'roles',
         'show_model_path' => true,
         'cluster' => null,
         'tabs' => [
@@ -152,7 +151,7 @@ return [
 
     'localization' => [
         'enabled' => false,
-        'key' => 'filament-shield::filament-shield',
+        'key' => 'filament-shield::filament-shield.resource_permission_prefixes_labels',
     ],
 
     /*

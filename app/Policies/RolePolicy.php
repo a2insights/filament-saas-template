@@ -1,69 +1,108 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Policies;
 
+use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
-use Illuminate\Foundation\Auth\User as AuthUser;
 use Spatie\Permission\Models\Role;
 
 class RolePolicy
 {
     use HandlesAuthorization;
 
-    public function viewAny(AuthUser $authUser): bool
+    /**
+     * Determine whether the user can view any models.
+     */
+    public function viewAny(User $user): bool
     {
-        return $authUser->can('ViewAny:Role');
+        return $user->can('view_any_role');
     }
 
-    public function view(AuthUser $authUser, Role $role): bool
+    /**
+     * Determine whether the user can view the model.
+     */
+    public function view(User $user, Role $role): bool
     {
-        return $authUser->can('View:Role');
+        return $user->can('view_role');
     }
 
-    public function create(AuthUser $authUser): bool
+    /**
+     * Determine whether the user can create models.
+     */
+    public function create(User $user): bool
     {
-        return $authUser->can('Create:Role');
+        return $user->can('create_role');
     }
 
-    public function update(AuthUser $authUser, Role $role): bool
+    /**
+     * Determine whether the user can update the model.
+     */
+    public function update(User $user, Role $role): bool
     {
-        return $authUser->can('Update:Role');
+        return $user->can('update_role');
     }
 
-    public function delete(AuthUser $authUser, Role $role): bool
+    /**
+     * Determine whether the user can delete the model.
+     */
+    public function delete(User $user, Role $role): bool
     {
-        return $authUser->can('Delete:Role');
+        return $user->can('delete_role');
     }
 
-    public function restore(AuthUser $authUser, Role $role): bool
+    /**
+     * Determine whether the user can bulk delete.
+     */
+    public function deleteAny(User $user): bool
     {
-        return $authUser->can('Restore:Role');
+        return $user->can('delete_any_role');
     }
 
-    public function forceDelete(AuthUser $authUser, Role $role): bool
+    /**
+     * Determine whether the user can permanently delete.
+     */
+    public function forceDelete(User $user, Role $role): bool
     {
-        return $authUser->can('ForceDelete:Role');
+        return $user->can('{{ ForceDelete }}');
     }
 
-    public function forceDeleteAny(AuthUser $authUser): bool
+    /**
+     * Determine whether the user can permanently bulk delete.
+     */
+    public function forceDeleteAny(User $user): bool
     {
-        return $authUser->can('ForceDeleteAny:Role');
+        return $user->can('{{ ForceDeleteAny }}');
     }
 
-    public function restoreAny(AuthUser $authUser): bool
+    /**
+     * Determine whether the user can restore.
+     */
+    public function restore(User $user, Role $role): bool
     {
-        return $authUser->can('RestoreAny:Role');
+        return $user->can('{{ Restore }}');
     }
 
-    public function replicate(AuthUser $authUser, Role $role): bool
+    /**
+     * Determine whether the user can bulk restore.
+     */
+    public function restoreAny(User $user): bool
     {
-        return $authUser->can('Replicate:Role');
+        return $user->can('{{ RestoreAny }}');
     }
 
-    public function reorder(AuthUser $authUser): bool
+    /**
+     * Determine whether the user can replicate.
+     */
+    public function replicate(User $user, Role $role): bool
     {
-        return $authUser->can('Reorder:Role');
+        return $user->can('{{ Replicate }}');
+    }
+
+    /**
+     * Determine whether the user can reorder.
+     */
+    public function reorder(User $user): bool
+    {
+        return $user->can('{{ Reorder }}');
     }
 }

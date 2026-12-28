@@ -58,7 +58,6 @@ class SysadminPanelServiceProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->unsavedChangesAlerts()
             ->maxContentWidth(Width::Full)
-            ->viteTheme('resources/css/filament/sysadmin/theme.css')
             ->pages([
                 Dashboard::class,
             ])
@@ -134,6 +133,7 @@ class SysadminPanelServiceProvider extends PanelProvider
                 Authenticate::class,
                 ApplyUserTheme::class,
             ])
+            ->viteTheme('resources/css/filament/sysadmin/theme.css')
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
             ->globalSearchFieldSuffix(fn (): ?string => match (Platform::detect()) {
                 Platform::Windows, Platform::Linux => 'CTRL+K',

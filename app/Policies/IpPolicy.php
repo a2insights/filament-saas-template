@@ -1,69 +1,108 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Policies;
 
+use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
-use Illuminate\Foundation\Auth\User as AuthUser;
 use SolutionForest\FilamentFirewall\Models\Ip;
 
 class IpPolicy
 {
     use HandlesAuthorization;
 
-    public function viewAny(AuthUser $authUser): bool
+    /**
+     * Determine whether the user can view any models.
+     */
+    public function viewAny(User $user): bool
     {
-        return $authUser->can('ViewAny:Ip');
+        return $user->can('view_any_firewall::ip');
     }
 
-    public function view(AuthUser $authUser, Ip $ip): bool
+    /**
+     * Determine whether the user can view the model.
+     */
+    public function view(User $user, Ip $ip): bool
     {
-        return $authUser->can('View:Ip');
+        return $user->can('view_firewall::ip');
     }
 
-    public function create(AuthUser $authUser): bool
+    /**
+     * Determine whether the user can create models.
+     */
+    public function create(User $user): bool
     {
-        return $authUser->can('Create:Ip');
+        return $user->can('create_firewall::ip');
     }
 
-    public function update(AuthUser $authUser, Ip $ip): bool
+    /**
+     * Determine whether the user can update the model.
+     */
+    public function update(User $user, Ip $ip): bool
     {
-        return $authUser->can('Update:Ip');
+        return $user->can('update_firewall::ip');
     }
 
-    public function delete(AuthUser $authUser, Ip $ip): bool
+    /**
+     * Determine whether the user can delete the model.
+     */
+    public function delete(User $user, Ip $ip): bool
     {
-        return $authUser->can('Delete:Ip');
+        return $user->can('delete_firewall::ip');
     }
 
-    public function restore(AuthUser $authUser, Ip $ip): bool
+    /**
+     * Determine whether the user can bulk delete.
+     */
+    public function deleteAny(User $user): bool
     {
-        return $authUser->can('Restore:Ip');
+        return $user->can('delete_any_firewall::ip');
     }
 
-    public function forceDelete(AuthUser $authUser, Ip $ip): bool
+    /**
+     * Determine whether the user can permanently delete.
+     */
+    public function forceDelete(User $user, Ip $ip): bool
     {
-        return $authUser->can('ForceDelete:Ip');
+        return $user->can('force_delete_firewall::ip');
     }
 
-    public function forceDeleteAny(AuthUser $authUser): bool
+    /**
+     * Determine whether the user can permanently bulk delete.
+     */
+    public function forceDeleteAny(User $user): bool
     {
-        return $authUser->can('ForceDeleteAny:Ip');
+        return $user->can('force_delete_any_firewall::ip');
     }
 
-    public function restoreAny(AuthUser $authUser): bool
+    /**
+     * Determine whether the user can restore.
+     */
+    public function restore(User $user, Ip $ip): bool
     {
-        return $authUser->can('RestoreAny:Ip');
+        return $user->can('restore_firewall::ip');
     }
 
-    public function replicate(AuthUser $authUser, Ip $ip): bool
+    /**
+     * Determine whether the user can bulk restore.
+     */
+    public function restoreAny(User $user): bool
     {
-        return $authUser->can('Replicate:Ip');
+        return $user->can('restore_any_firewall::ip');
     }
 
-    public function reorder(AuthUser $authUser): bool
+    /**
+     * Determine whether the user can replicate.
+     */
+    public function replicate(User $user, Ip $ip): bool
     {
-        return $authUser->can('Reorder:Ip');
+        return $user->can('replicate_firewall::ip');
+    }
+
+    /**
+     * Determine whether the user can reorder.
+     */
+    public function reorder(User $user): bool
+    {
+        return $user->can('reorder_firewall::ip');
     }
 }

@@ -13,7 +13,6 @@
 @source '../../../../vendor/kenepa/banner/resources/**/*.php';
 @import '../../../../vendor/mansoor/filament-versionable/resources/css/plugin.css';
 @source '../../../../vendor/mansoor/filament-versionable/resources/**/*.blade.php';
-@source '../safelist.css';
 @source '../../../../vendor/caresome/filament-neobrutalism-theme/resources/css/theme.css';
 @source '../../../../vendor/bezhansalleh/filament-panel-switch/resources/views/**/*.blade.php';
 

@@ -82,9 +82,6 @@ class TenantPanelServiceProvider extends PanelProvider
             ->tenant(Company::class, 'id')
             ->tenantProfile(CompanySettings::class)
             ->tenantRegistration(CreateCompany::class)
-            ->tenantMiddleware([
-                TenancyInitialize::class,
-            ], isPersistent: true)
             ->sidebarCollapsibleOnDesktop()
             // ->sidebarFullyCollapsibleOnDesktop()
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
@@ -92,7 +89,6 @@ class TenantPanelServiceProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->unsavedChangesAlerts()
             ->maxContentWidth(Width::Full)
-            ->viteTheme('resources/css/filament/sysadmin/theme.css')
             ->pages([
                 Dashboard::class,
             ])
@@ -184,6 +180,9 @@ class TenantPanelServiceProvider extends PanelProvider
                 // Widgets\AccountWidget::class,
                 // Widgets\FilamentInfoWidget::class,
             ])
+            ->tenantMiddleware([
+                TenancyInitialize::class,
+            ], isPersistent: true)
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
@@ -200,8 +199,7 @@ class TenantPanelServiceProvider extends PanelProvider
                 Authenticate::class,
                 ApplyUserTheme::class,
             ])
-            ->tenantMiddleware([
-            ])
+            ->viteTheme('resources/css/filament/sysadmin/theme.css')
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
             ->globalSearchFieldSuffix(fn (): ?string => match (Platform::detect()) {
                 Platform::Windows, Platform::Linux => 'CTRL+K',
