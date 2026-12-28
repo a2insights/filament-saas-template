@@ -1,0 +1,13 @@
+codecov:
+  notify:
+    after_n_builds: 1
+
+flag_management:
+  individual_flags:
+    - name: php
+      paths:
+        - app/
+      after_n_builds: 1
+
+ignore:
+  - "app/Policies/*"

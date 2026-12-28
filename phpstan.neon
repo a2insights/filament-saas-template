@@ -1,7 +1,59 @@
 includes:
+    - phar://phpstan.phar/conf/bleedingEdge.neon
+    - ./vendor/phpstan/phpstan-strict-rules/rules.neon
+    - ./vendor/phpstan/phpstan-deprecation-rules/rules.neon
+    - ./vendor/shipmonk/dead-code-detector/rules.neon
     - ./vendor/larastan/larastan/extension.neon
+    - ./vendor/nesbot/carbon/extension.neon
 
 parameters:
     paths:
         - app
-    level: 8
+        - config
+        - routes
+        - database/factories
+        - database/seeders
+
+    level: max
+
+    # PHPStan core maximum strictness
+    checkUninitializedProperties: true
+    checkBenevolentUnionTypes: true
+    checkDynamicProperties: true
+    checkTooWideReturnTypesInProtectedAndPublicMethods: true
+    checkMissingCallableSignature: true
+    rememberPossiblyImpureFunctionValues: true
+    reportAlwaysTrueInLastCondition: true
+    reportWrongPhpDocTypeInVarTag: true
+    reportAnyTypeWideningInVarTag: true
+    reportPossiblyNonexistentGeneralArrayOffset: true
+    reportPossiblyNonexistentConstantArrayOffset: true
+
+    # Larastan maximum strictness
+    checkOctaneCompatibility: true
+    checkModelProperties: true
+    checkModelAppends: true
+    checkModelMethodVisibility: true
+    checkConfigTypes: true
+    parseModelCastsMethod: true
+    generalizeEnvReturnType: true
+    noEnvCallsOutsideOfConfig: true
+    noModelMake: true
+    noImplicitQueryBuilderCall: true
+    noUnnecessaryCollectionCall: true
+    noUnnecessaryEnumerableToArrayCalls: true
+    checkAuthCallsWhenInRequestScope: true
+    checkJobSerializesModels: true
+    checkBatchedJobIsBatchable: true
+    checkBatchableJobChecksCancellation: true
+    checkUniqueJobUniqueFor: true
+    checkUniqueJobUniqueId: true
+    noBatchedUniqueJob: true
+    checkDispatchInTransactionAfterCommit: true
+
+    ignoreErrors:
+        -
+            identifier: shipmonk.deadMethod
+            paths:
+                - app/Actions/FilamentCompanies
+                - database/factories

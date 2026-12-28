@@ -1,2 +1,7 @@
 @import '../../../../vendor/filafly/brisk/resources/css/theme.css';
 
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+@source '../../../../vendor/a2insights/filament-saas/resources/**/*.blade.php';
+
+@import '../hover-sidebar-compat.css';

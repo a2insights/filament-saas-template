@@ -20,7 +20,15 @@ return new class extends SettingsMigration
         $this->migrator->add('settings.terms', true);
 
         $this->migrator->add('settings.sitemap', false);
-        $this->migrator->add('settings.robots', '');
+        $this->migrator->add('settings.robots', implode("\n", [
+            'User-agent: *',
+            'Disallow: /admin',
+            'Disallow: /sysadmin',
+            'Disallow: /login',
+            'Disallow: /register',
+            '',
+            'Sitemap: /sitemap.xml',
+        ]));
 
         $this->migrator->add('settings.restrict_ips', []);
         $this->migrator->add('settings.restrict_users', []);

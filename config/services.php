@@ -37,14 +37,6 @@ return [
         ],
     ],
 
-    'apitemplateio' => [
-        'key' => env('APITEMPLATEIO_KEY'),
-    ],
-
-    'api2pdf' => [
-        'key' => env('API2PDF_KEY'),
-    ],
-
     'github' => [
         'client_id' => env('GITHUB_CLIENT_ID'),
         'client_secret' => env('GITHUB_CLIENT_SECRET'),

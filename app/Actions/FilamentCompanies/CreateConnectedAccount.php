@@ -1,12 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\FilamentCompanies;
 
+use App\Models\ConnectedAccount as AppConnectedAccount;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Laravel\Socialite\Contracts\User as ProviderUser;
+use Laravel\Socialite\Two\User as OAuth2User;
 use Wallo\FilamentCompanies\ConnectedAccount;
 use Wallo\FilamentCompanies\Contracts\CreatesConnectedAccounts;
-use Wallo\FilamentCompanies\FilamentCompanies;
 
 class CreateConnectedAccount implements CreatesConnectedAccounts
 {
@@ -15,7 +18,14 @@ class CreateConnectedAccount implements CreatesConnectedAccounts
      */
     public function create(Authenticatable $user, string $provider, ProviderUser $providerUser): ConnectedAccount
     {
-        return FilamentCompanies::connectedAccountModel()::forceCreate([
+        $token = $providerUser instanceof OAuth2User ? $providerUser->token : null;
+        $refreshToken = $providerUser instanceof OAuth2User ? $providerUser->refreshToken : null;
+        $expiresIn = $providerUser instanceof OAuth2User ? $providerUser->expiresIn : null;
+        $tokenSecret = property_exists($providerUser, 'tokenSecret') && is_string($providerUser->tokenSecret)
+            ? $providerUser->tokenSecret
+            : null;
+
+        return AppConnectedAccount::query()->forceCreate([
             'user_id' => $user->getAuthIdentifier(),
             'provider' => strtolower($provider),
             'provider_id' => $providerUser->getId(),
@@ -23,10 +33,10 @@ class CreateConnectedAccount implements CreatesConnectedAccounts
             'nickname' => $providerUser->getNickname(),
             'email' => $providerUser->getEmail(),
             'avatar_path' => $providerUser->getAvatar(),
-            'token' => $providerUser->token,
-            'secret' => $providerUser->tokenSecret ?? null,
-            'refresh_token' => $providerUser->refreshToken ?? null,
-            'expires_at' => property_exists($providerUser, 'expiresIn') ? now()->addSeconds($providerUser->expiresIn) : null,
+            'token' => $token,
+            'secret' => $tokenSecret,
+            'refresh_token' => $refreshToken,
+            'expires_at' => is_int($expiresIn) ? now()->addSeconds($expiresIn) : null,
         ]);
     }
 }

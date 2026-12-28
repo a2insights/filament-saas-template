@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\FilamentCompanies;
 
 use App\Models\Company;
@@ -31,15 +33,16 @@ class CreateUserFromProvider implements CreatesUserFromProvider
      */
     public function create(string $provider, ProviderUserContract $providerUser): User
     {
-        return DB::transaction(function () use ($providerUser, $provider) {
-            return tap(User::create([
+        return DB::transaction(function () use ($providerUser, $provider): User {
+            return tap(User::query()->create([
                 'name' => $providerUser->getName(),
                 'email' => $providerUser->getEmail(),
-            ]), function (User $user) use ($providerUser, $provider) {
+            ]), function (User $user) use ($providerUser, $provider): void {
                 $user->markEmailAsVerified();
 
-                if ($this->shouldSetProfilePhoto($providerUser)) {
-                    $user->setProfilePhotoFromUrl($providerUser->getAvatar());
+                $avatar = $providerUser->getAvatar();
+                if ($this->shouldSetProfilePhoto($providerUser) && is_string($avatar) && $avatar !== '') {
+                    $user->setProfilePhotoFromUrl($avatar);
                 }
 
                 $user->switchConnectedAccount(
@@ -53,9 +56,12 @@ class CreateUserFromProvider implements CreatesUserFromProvider
 
     private function shouldSetProfilePhoto(ProviderUserContract $providerUser): bool
     {
-        return Feature::ProviderAvatars->isEnabled() &&
-            FilamentCompanies::managesProfilePhotos() &&
-            $providerUser->getAvatar();
+        $avatar = $providerUser->getAvatar();
+
+        return Feature::ProviderAvatars->isEnabled()
+            && FilamentCompanies::managesProfilePhotos()
+            && is_string($avatar)
+            && $avatar !== '';
     }
 
     /**
@@ -63,7 +69,7 @@ class CreateUserFromProvider implements CreatesUserFromProvider
      */
     protected function createCompany(User $user): void
     {
-        $user->ownedCompanies()->save(Company::forceCreate([
+        $user->ownedCompanies()->save(Company::query()->forceCreate([
             'user_id' => $user->id,
             'name' => explode(' ', $user->name, 2)[0]."'s Company",
             'personal_company' => true,

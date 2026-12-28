@@ -1,24 +1,29 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Factories;
 
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+/**
+ * @extends Factory<Company>
+ */
 class CompanyFactory extends Factory
 {
     /**
      * The name of the factory's corresponding model.
      *
-     * @var string
+     * @var class-string<Company>
      */
     protected $model = Company::class;
 
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array{name: string, user_id: UserFactory, personal_company: bool, data: array<string, string>}
      */
     public function definition(): array
     {

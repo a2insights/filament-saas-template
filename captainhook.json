@@ -1,0 +1,15 @@
+{
+    "config": {
+        "fail-on-first-error": true
+    },
+    "pre-commit": {
+        "enabled": true,
+        "actions": [
+            {
+                "action": "bash scripts/pre-commit.sh",
+                "options": [],
+                "conditions": []
+            }
+        ]
+    }
+}

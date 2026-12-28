@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\FilamentCompanies;
 
 use App\Models\Company;
@@ -27,7 +29,7 @@ class UpdateCompanyName implements UpdatesCompanyNames
         ])->validateWithBag('updateCompanyName');
 
         $company->forceFill([
-            'name' => $input['name'],
+            'name' => $input['name'] ?? '',
         ])->save();
     }
 }

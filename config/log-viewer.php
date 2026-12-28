@@ -93,7 +93,9 @@ return [
         AuthorizeLogViewer::class,
     ],
 
-    'api_stateful_domains' => env('LOG_VIEWER_API_STATEFUL_DOMAINS') ? explode(',', env('LOG_VIEWER_API_STATEFUL_DOMAINS')) : null,
+    'api_stateful_domains' => is_string(env('LOG_VIEWER_API_STATEFUL_DOMAINS')) && env('LOG_VIEWER_API_STATEFUL_DOMAINS') !== ''
+        ? explode(',', env('LOG_VIEWER_API_STATEFUL_DOMAINS'))
+        : null,
 
     /*
     |--------------------------------------------------------------------------

@@ -1,8 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\FilamentCompanies;
+
 use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Wallo\FilamentCompanies\Contracts\UpdatesUserProfileInformation;
@@ -12,7 +16,7 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
     /**
      * Validate and update the given user's profile information.
      *
-     * @param  array<string, string>  $input
+     * @param  array<string, mixed>  $input
      */
     public function update(User $user, array $input): void
     {
@@ -22,19 +26,19 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
             'photo' => ['nullable', 'mimes:jpg,jpeg,png', 'max:1024'],
         ])->validateWithBag('updateProfileInformation');
 
-        if (isset($input['photo'])) {
+        if (isset($input['photo']) && $input['photo'] instanceof UploadedFile) {
             $user->updateProfilePhoto($input['photo']);
         }
 
-        if (
-            $input['email'] !== $user->email &&
-            $this->userMustVerifyEmail()
-        ) {
-            $this->updateVerifiedUser($user, $input);
+        $name = isset($input['name']) && is_string($input['name']) ? $input['name'] : $user->name;
+        $email = isset($input['email']) && is_string($input['email']) ? $input['email'] : $user->email;
+
+        if ($email !== $user->email && $this->userMustVerifyEmail()) {
+            $this->updateVerifiedUser($user, $name, $email);
         } else {
             $user->forceFill([
-                'name' => $input['name'],
-                'email' => $input['email'],
+                'name' => $name,
+                'email' => $email,
             ])->save();
         }
     }
@@ -44,19 +48,19 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
      */
     protected function userMustVerifyEmail(): bool
     {
-        return in_array(MustVerifyEmail::class, class_implements(User::class));
+        $interfaces = class_implements(User::class);
+
+        return is_array($interfaces) && in_array(MustVerifyEmail::class, $interfaces, true);
     }
 
     /**
      * Update the given verified user's profile information.
-     *
-     * @param  array<string, string>  $input
      */
-    protected function updateVerifiedUser(User $user, array $input): void
+    protected function updateVerifiedUser(User $user, string $name, string $email): void
     {
         $user->forceFill([
-            'name' => $input['name'],
-            'email' => $input['email'],
+            'name' => $name,
+            'email' => $email,
             'email_verified_at' => null,
         ])->save();
 

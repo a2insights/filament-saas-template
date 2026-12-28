@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\FilamentCompanies;
 
+use Laravel\Socialite\AbstractUser;
 use Laravel\Socialite\Contracts\User;
 use Laravel\Socialite\Facades\Socialite;
 use Wallo\FilamentCompanies\Contracts\ResolvesSocialiteUsers;
@@ -16,8 +19,12 @@ class ResolveSocialiteUser implements ResolvesSocialiteUsers
     {
         $user = Socialite::driver($provider)->user();
 
-        if (Feature::GenerateMissingEmails->isEnabled()) {
-            $user->email = $user->getEmail() ?? ("{$user->id}@{$provider}".config('app.domain'));
+        if (Feature::GenerateMissingEmails->isEnabled() && $user instanceof AbstractUser) {
+            $domain = config('app.domain');
+            $domainSuffix = is_string($domain) ? $domain : '';
+            $id = $user->getId();
+
+            $user->email = $user->getEmail() ?? "{$id}@{$provider}{$domainSuffix}";
         }
 
         return $user;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\FilamentCompanies;
 
 use App\Models\Company;
@@ -30,10 +32,13 @@ class CreateCompany implements CreatesCompanies
 
         AddingCompany::dispatch($user);
 
-        $user->switchCompany($company = $user->ownedCompanies()->create([
-            'name' => $input['name'],
+        $company = Company::query()->create([
+            'user_id' => $user->id,
+            'name' => $input['name'] ?? '',
             'personal_company' => false,
-        ]));
+        ]);
+
+        $user->switchCompany($company);
 
         return $company;
     }

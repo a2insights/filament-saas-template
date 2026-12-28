@@ -1,8 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers\Filament;
 
-use A2Insights\FilamentSaas\Features\Features;
+use A2Insights\FilamentSaas\Dashboard\DashboardPlugin;
 use A2Insights\FilamentSaas\Features\FeaturesPlugin;
 use A2Insights\FilamentSaas\Settings\Http\Middleware\Locale;
 use A2Insights\FilamentSaas\Settings\SettingsPlugin;
@@ -13,7 +15,9 @@ use A2Insights\FilamentSaas\User\Filament\Components\Username;
 use A2Insights\FilamentSaas\User\Filament\UserResource;
 use A2Insights\FilamentSaas\User\Http\Middleware\ApplyUserTheme;
 use A2Insights\FilamentSaas\User\UserPlugin;
+use A2Insights\FilamentSaas\User\UserPreferences;
 use App\Actions\FilamentCompanies\AddCompanyEmployee;
+use App\Actions\FilamentCompanies\CreateCompany as CreateCompanyAction;
 use App\Actions\FilamentCompanies\CreateConnectedAccount;
 use App\Actions\FilamentCompanies\CreateNewUser;
 use App\Actions\FilamentCompanies\CreateUserFromProvider;
@@ -28,16 +32,17 @@ use App\Actions\FilamentCompanies\UpdateCompanyName;
 use App\Actions\FilamentCompanies\UpdateConnectedAccount;
 use App\Actions\FilamentCompanies\UpdateUserPassword;
 use App\Actions\FilamentCompanies\UpdateUserProfileInformation;
+use App\Filament\Pages\Dashboard;
 use App\Models\Company;
 use App\Models\Employeeship;
 use App\Models\User;
 use Awcodes\QuickCreate\QuickCreatePlugin;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use DutchCodingCompany\FilamentDeveloperLogins\FilamentDeveloperLoginsPlugin;
+use Filament\Forms\Components\BaseFileUpload;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Enums\Platform;
@@ -48,7 +53,6 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
-use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Jeffgreco13\FilamentBreezy\BreezyCore;
@@ -56,9 +60,8 @@ use Marjose123\FilamentWebhookServer\WebhookPlugin;
 use SpyApp\ThemeAberdeen\ThemeAberdeenPlugin;
 use SpyApp\ThemeEdinburgh\ThemeEdinburghPlugin;
 use SpyApp\ThemeInverness\ThemeInvernessPlugin;
+use VitisStudio\FilamentHoverSidebar\HoverSidebarPlugin;
 use Wallo\FilamentCompanies\Actions\GenerateRedirectForProvider;
-use Wallo\FilamentCompanies\Enums\Feature;
-use Wallo\FilamentCompanies\Enums\Provider;
 use Wallo\FilamentCompanies\FilamentCompanies;
 use Wallo\FilamentCompanies\Pages\Auth\Login;
 use Wallo\FilamentCompanies\Pages\Auth\Register;
@@ -83,21 +86,18 @@ class TenantPanelServiceProvider extends PanelProvider
             ->tenantProfile(CompanySettings::class)
             ->tenantRegistration(CreateCompany::class)
             ->sidebarCollapsibleOnDesktop()
-            // ->sidebarFullyCollapsibleOnDesktop()
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->unsavedChangesAlerts()
             ->maxContentWidth(Width::Full)
-            ->pages([
-                Dashboard::class,
-            ])
             ->databaseNotifications()
-            ->databaseNotificationsPolling('30s')
+            ->databaseNotificationsPollingInterval('30s')
             ->plugins([
                 FilamentDeveloperLoginsPlugin::make()
-                    ->enabled(app()->environment('local'))
-                    ->users(fn () => User::all()->pluck('email', 'name')->toArray()),
+                    ->enabled(fn (): bool => app()->environment('local'))
+                    ->switchable(true)
+                    ->users(fn (): array => $this->developerLoginUsers()),
                 QuickCreatePlugin::make()
                     ->includes([
                         UserResource::class,
@@ -106,24 +106,22 @@ class TenantPanelServiceProvider extends PanelProvider
                     ->registerNavigation(false)
                     ->scopeToTenant(false),
                 BreezyCore::make()->myProfile(
-                    shouldRegisterUserMenu: true, // Sets the 'account' link in the panel User Menu (default = true)
-                    shouldRegisterNavigation: false, // Adds a main navigation item for the My Profile page (default = false)
-                    hasAvatars: true, // Enables the avatar upload form component (default = false)
-                    slug: 'my-profile' // Sets the slug for the profile page (default = 'my-profile')
+                    shouldRegisterUserMenu: true,
+                    shouldRegisterNavigation: false,
+                    hasAvatars: true,
+                    slug: 'my-profile'
                 )->enableTwoFactorAuthentication(
-                    force: false, // force the user to enable 2FA before they can use the application (default = false)
-                    // action: CustomTwoFactorPage::class // optionally, use a custom 2FA page
+                    force: false,
                 )
-                    // TODO: Make configurable
-                    // ->enableSanctumTokens(
-                    //     permissions: ['create', 'update', 'view', 'delete'] // optional, customize the permissions (default = ["create", "view", "update", "delete"])
-                    // )
                     ->myProfileComponents([Phone::class, Username::class])
-                    ->avatarUploadComponent(fn ($fileUpload) => $fileUpload
+                    ->avatarUploadComponent(fn (BaseFileUpload $fileUpload): BaseFileUpload => $fileUpload
                         ->visibility('private')
                         ->directory('avatars')
                         ->disk('avatars')),
                 WebhookPlugin::make(),
+                HoverSidebarPlugin::make()
+                    ->openDelay(90)
+                    ->closeDelay(180),
                 FilamentCompanies::make()
                     ->userPanel('tenant')
                     ->switchCurrentCompany()
@@ -139,47 +137,30 @@ class TenantPanelServiceProvider extends PanelProvider
                     ->termsAndPrivacyPolicy()
                     ->notifications()
                     ->modals()
-                    ->useCompanyModel(Company::class)
-                    ->useEmployeeshipModel(Employeeship::class)
-                    ->useUserModel(User::class)
-                    ->socialite(
-                        // providers: [Provider::Google, Provider::Facebook, Provider::Github],
-                        // features: [
-                        //     Feature::RememberSession,
-                        //     Feature::ProviderAvatars,
-                        //     Feature::RememberSession,
-                        //     Feature::ProviderAvatars,
-                        //     Feature::GenerateMissingEmails,
-                        //     Feature::LoginOnRegistration,
-                        //     Feature::CreateAccountOnFirstLogin,
-                        // ],
-                    ),
+                    ->socialite(),
                 UserPlugin::make(),
+                DashboardPlugin::make()
+                    ->page(Dashboard::class)
+                    ->accountWidget()
+                    ->appInfoWidget()
+                    ->userAccessHeatmapWidget()
+                    ->widgetGrid(),
                 FeaturesPlugin::make(),
                 SettingsPlugin::make(),
                 TenantPlugin::make(),
             ])
-            ->widgets([
-                // Widgets\AccountWidget::class,
-                // Widgets\FilamentInfoWidget::class,
-            ])
-             /* Future themes can be added here following the same pattern */
             ->when(
-                fn () => ! app()->runningInConsole() && Auth::user()?->preferences?->app_theme === 'aberdeen',
-                fn (Panel $panel) => $panel->plugin(ThemeAberdeenPlugin::make())
+                fn (): bool => ! app()->runningInConsole() && $this->currentUserTheme() === 'aberdeen',
+                fn (Panel $panel): Panel => $panel->plugin(ThemeAberdeenPlugin::make())
             )
             ->when(
-                fn () => ! app()->runningInConsole() && Auth::user()?->preferences?->app_theme === 'inverness',
-                fn (Panel $panel) => $panel->plugin(ThemeInvernessPlugin::make())
+                fn (): bool => ! app()->runningInConsole() && $this->currentUserTheme() === 'inverness',
+                fn (Panel $panel): Panel => $panel->plugin(ThemeInvernessPlugin::make())
             )
             ->when(
-                fn () => ! app()->runningInConsole() && Auth::user()?->preferences?->app_theme === 'edinburgh',
-                fn (Panel $panel) => $panel->plugin(ThemeEdinburghPlugin::make())
+                fn (): bool => ! app()->runningInConsole() && $this->currentUserTheme() === 'edinburgh',
+                fn (Panel $panel): Panel => $panel->plugin(ThemeEdinburghPlugin::make())
             )
-            ->widgets([
-                // Widgets\AccountWidget::class,
-                // Widgets\FilamentInfoWidget::class,
-            ])
             ->tenantMiddleware([
                 TenancyInitialize::class,
             ], isPersistent: true)
@@ -215,11 +196,15 @@ class TenantPanelServiceProvider extends PanelProvider
     {
         $this->configurePermissions();
 
+        FilamentCompanies::useCompanyModel(Company::class);
+        FilamentCompanies::useEmployeeshipModel(Employeeship::class);
+        FilamentCompanies::useUserModel(User::class);
+
         FilamentCompanies::createUsersUsing(CreateNewUser::class);
         FilamentCompanies::updateUserProfileInformationUsing(UpdateUserProfileInformation::class);
         FilamentCompanies::updateUserPasswordsUsing(UpdateUserPassword::class);
 
-        FilamentCompanies::createCompaniesUsing(CreateCompany::class);
+        FilamentCompanies::createCompaniesUsing(CreateCompanyAction::class);
         FilamentCompanies::updateCompanyNamesUsing(UpdateCompanyName::class);
         FilamentCompanies::addCompanyEmployeesUsing(AddCompanyEmployee::class);
         FilamentCompanies::inviteCompanyEmployeesUsing(InviteCompanyEmployee::class);
@@ -241,31 +226,46 @@ class TenantPanelServiceProvider extends PanelProvider
      */
     protected function configurePermissions(): void
     {
-        // FilamentCompanies::defaultApiTokenPermissions(['read']);
-
-        // FilamentCompanies::role('admin', 'Administrator', [
-        //     'create',
-        //     'read',
-        //     'update',
-        //     'delete',
-        // ])->description('Administrator users can perform any action.');
-
-        // FilamentCompanies::role('editor', 'Editor', [
-        //     'read',
-        //     'create',
-        //     'update',
-        // ])->description('Editor users have the ability to read, create, and update.');
+        // Configure default API token permissions and company roles here.
     }
 
-    // TODO: Not use cached features.
-    // private function getRegistrationPage(): ?string
-    // {
-    //     try {
-    //         $features = cache('filament-saas.features') ?? App::make(Features::class);
+    /**
+     * @return array<string, string>
+     */
+    private function developerLoginUsers(): array
+    {
+        if (! app()->environment('local')) {
+            return [];
+        }
 
-    //         return $features->auth_registration ? Register::class : null;
-    //     } catch (\Throwable $th) {
-    //         return null;
-    //     }
-    // }
+        $query = User::query()->with('roles');
+        $query->getQuery()->orderBy('id')->limit(10);
+
+        return $query
+            ->get()
+            ->mapWithKeys(static function (User $user): array {
+                $roles = $user->roles->pluck('name')->implode(', ');
+                $label = $roles !== '' ? "{$user->name} ({$roles})" : $user->name;
+
+                return [$label => $user->email];
+            })
+            ->all();
+    }
+
+    private function currentUserTheme(): ?string
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            return null;
+        }
+
+        $preferences = $user->preferences;
+
+        if (! $preferences instanceof UserPreferences) {
+            return null;
+        }
+
+        return is_string($preferences->app_theme) ? $preferences->app_theme : null;
+    }
 }

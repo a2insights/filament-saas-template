@@ -1,0 +1,32 @@
+{
+    "preset": "laravel",
+    "ignore": {
+        "words": [
+            "a2insights",
+            "aberdeen",
+            "awin",
+            "breezy",
+            "cnpj",
+            "cpf",
+            "edinburgh",
+            "employeeship",
+            "filament",
+            "inverness",
+            "larastan",
+            "livewire",
+            "phpstan",
+            "sanctum",
+            "socialite",
+            "spatie",
+            "sysadmin",
+            "tenancy",
+            "ziggy"
+        ],
+        "paths": [
+            "vendor",
+            "node_modules",
+            "storage",
+            "lang"
+        ]
+    }
+}

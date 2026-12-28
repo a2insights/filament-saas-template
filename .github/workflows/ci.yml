@@ -1,0 +1,252 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - beta
+      - develop
+  pull_request:
+    branches:
+      - main
+      - master
+      - beta
+      - develop
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    name: QA (Pint, Arch, PHPStan)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, intl, gd, exif, iconv, fileinfo
+          tools: composer:v2
+          coverage: none
+
+      - name: Cache Vendor Dependencies
+        id: vendor-cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            vendor
+            public/js/filament
+            public/css/filament
+          key: ${{ runner.os }}-vendor-php8.4-${{ hashFiles('composer.lock') }}
+
+      - name: Get Composer cache directory
+        if: steps.vendor-cache.outputs.cache-hit != 'true'
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache Composer downloads
+        if: steps.vendor-cache.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Install PHP dependencies
+        if: steps.vendor-cache.outputs.cache-hit != 'true'
+        run: composer install --no-interaction --prefer-dist --no-progress
+        env:
+          COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.GITHUB_TOKEN }}"}}'
+
+      - name: Refresh autoload and package discovery
+        if: steps.vendor-cache.outputs.cache-hit == 'true'
+        run: |
+          composer dump-autoload --no-scripts
+          php artisan package:discover --ansi
+
+      - name: Prepare application
+        run: |
+          php -r "file_exists('.env') || copy('.env.example', '.env');"
+          php artisan key:generate --ansi
+          mkdir -p bootstrap/cache/testing storage/framework/sessions storage/framework/views storage/framework/cache/data
+          chmod -R 777 storage bootstrap/cache
+
+      - name: Check coding standards (Pint)
+        run: vendor/bin/pint --test
+
+      - name: Architecture tests (Pest)
+        run: vendor/bin/pest tests/ArchTest.php
+        env:
+          APP_ENV: testing
+          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          QUEUE_CONNECTION: sync
+          SESSION_DRIVER: array
+
+      - name: Cache PHPStan result cache
+        uses: actions/cache@v5
+        with:
+          path: /tmp/phpstan
+          key: ${{ runner.os }}-phpstan-php8.4-${{ hashFiles('composer.lock', 'phpstan.neon') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-phpstan-php8.4-${{ hashFiles('composer.lock', 'phpstan.neon') }}-
+            ${{ runner.os }}-phpstan-php8.4-
+
+      - name: Static analysis (PHPStan)
+        run: composer analyse
+        env:
+          APP_ENV: testing
+          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          QUEUE_CONNECTION: sync
+          SESSION_DRIVER: array
+
+  php:
+    name: PHP tests and coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, intl, gd, exif, iconv, fileinfo
+          tools: composer:v2
+          coverage: pcov
+
+      - name: Cache Vendor Dependencies
+        id: vendor-cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            vendor
+            public/js/filament
+            public/css/filament
+          key: ${{ runner.os }}-vendor-php8.4-${{ hashFiles('composer.lock') }}
+
+      - name: Get Composer cache directory
+        if: steps.vendor-cache.outputs.cache-hit != 'true'
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache Composer downloads
+        if: steps.vendor-cache.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Install PHP dependencies
+        if: steps.vendor-cache.outputs.cache-hit != 'true'
+        run: composer install --no-interaction --prefer-dist --no-progress
+        env:
+          COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.GITHUB_TOKEN }}"}}'
+
+      - name: Refresh autoload and package discovery
+        if: steps.vendor-cache.outputs.cache-hit == 'true'
+        run: |
+          composer dump-autoload --no-scripts
+          php artisan package:discover --ansi
+
+      - name: Prepare application
+        run: |
+          php -r "file_exists('.env') || copy('.env.example', '.env');"
+          php artisan key:generate --ansi
+          mkdir -p bootstrap/cache/testing storage/framework/sessions storage/framework/views storage/framework/cache/data
+          mkdir -p coverage/php/html
+          chmod -R 777 storage bootstrap/cache
+
+      - name: Execute PHP tests
+        run: php -d memory_limit=2G -d pcov.directory="${PWD}/app" vendor/bin/pest --ci --coverage --coverage-clover coverage/php/clover.xml --coverage-text --coverage-html coverage/php/html
+        env:
+          APP_ENV: testing
+          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          QUEUE_CONNECTION: sync
+          SESSION_DRIVER: array
+          MAIL_MAILER: array
+
+      - name: Verify PHP coverage report
+        run: test -f coverage/php/clover.xml
+
+      - name: Upload PHP coverage artifact
+        uses: actions/upload-artifact@v7
+        if: ${{ always() && hashFiles('coverage/php/**') != '' }}
+        with:
+          name: php-coverage
+          path: coverage/php
+          if-no-files-found: error
+
+      - name: Upload PHP coverage to Codecov
+        uses: codecov/codecov-action@v6
+        if: ${{ success() && hashFiles('coverage/php/clover.xml') != '' && env.CODECOV_TOKEN != '' }}
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        with:
+          files: coverage/php/clover.xml
+          flags: php
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+
+  frontend:
+    name: Frontend lint and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup PHP for Filament CSS sources
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, curl, libxml, mbstring, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Cache Vendor Dependencies
+        id: vendor-cache
+        uses: actions/cache@v5
+        with:
+          path: vendor
+          key: ${{ runner.os }}-vendor-php8.4-${{ hashFiles('composer.lock') }}
+
+      - name: Install Node dependencies
+        run: npm ci --prefer-offline --no-audit --no-fund
+
+      - name: Install PHP dependencies for CSS sources
+        if: steps.vendor-cache.outputs.cache-hit != 'true'
+        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+        env:
+          COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.GITHUB_TOKEN }}"}}'
+
+      - name: Lint JavaScript
+        run: npm run lint
+
+      - name: Production build
+        run: npm run build

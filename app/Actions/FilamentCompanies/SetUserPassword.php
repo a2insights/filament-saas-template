@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\FilamentCompanies;
 
 use App\Models\User;
@@ -11,6 +13,8 @@ class SetUserPassword implements SetsUserPasswords
 {
     /**
      * Validate and update the user's password.
+     *
+     * @param  array<string, string>  $input
      */
     public function set(User $user, array $input): void
     {
@@ -19,7 +23,7 @@ class SetUserPassword implements SetsUserPasswords
         ])->validateWithBag('setPassword');
 
         $user->forceFill([
-            'password' => Hash::make($input['password']),
+            'password' => Hash::make($input['password'] ?? ''),
         ])->save();
     }
 }

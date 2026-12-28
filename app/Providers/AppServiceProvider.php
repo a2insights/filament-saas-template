@@ -49,8 +49,8 @@ class AppServiceProvider extends ServiceProvider
         // Filament Database Webhook Server
         Gate::policy(FilamentWebhookServer::class, WebhookPolicy::class);
 
-        PanelSwitch::configureUsing(function (PanelSwitch $panelSwitch) {
-            $isSuperAdmin = Auth::user()?->hasRole('super_admin');
+        PanelSwitch::configureUsing(function (PanelSwitch $panelSwitch): void {
+            $isSuperAdmin = Auth::user()?->hasRole('super_admin') === true;
 
             if ($isSuperAdmin) {
                 $panelSwitch->panels([

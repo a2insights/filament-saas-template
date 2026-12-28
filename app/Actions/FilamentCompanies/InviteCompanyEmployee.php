@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\FilamentCompanies;
 
 use App\Models\Company;
@@ -11,6 +13,8 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Unique;
+use Illuminate\Validation\Validator as ValidationValidator;
 use Wallo\FilamentCompanies\Contracts\InvitesCompanyEmployees;
 use Wallo\FilamentCompanies\Events\InvitingCompanyEmployee;
 use Wallo\FilamentCompanies\FilamentCompanies;
@@ -58,34 +62,41 @@ class InviteCompanyEmployee implements InvitesCompanyEmployees
     /**
      * Get the validation rules for inviting a company employee.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\Rule|array|string>
+     * @return array<string, list<Role|Unique|string>>
      */
     protected function rules(Company $company): array
     {
-        return array_filter([
+        $rules = [
             'email' => [
                 'required',
                 'email',
-                Rule::unique('company_invitations')->where(static function (Builder $query) use ($company) {
+                Rule::unique('company_invitations')->where(static function (Builder $query) use ($company): void {
                     $query->where('company_id', $company->id);
                 }),
             ],
-            'role' => FilamentCompanies::hasRoles()
-                ? ['required', 'string', new Role]
-                : null,
-        ]);
+        ];
+
+        if (FilamentCompanies::hasRoles()) {
+            $rules['role'] = ['required', 'string', new Role];
+        }
+
+        return $rules;
     }
 
     /**
      * Ensure that the employee is not already on the company.
+     *
+     * @return Closure(ValidationValidator): void
      */
     protected function ensureUserIsNotAlreadyOnCompany(Company $company, string $email): Closure
     {
-        return static function ($validator) use ($company, $email) {
+        return static function (ValidationValidator $validator) use ($company, $email): void {
+            $message = __('filament-companies::default.errors.employee_already_belongs_to_company');
+
             $validator->errors()->addIf(
                 $company->hasUserWithEmail($email),
                 'email',
-                __('filament-companies::default.errors.employee_already_belongs_to_company')
+                is_string($message) ? $message : 'Employee already belongs to company.'
             );
         };
     }

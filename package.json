@@ -3,7 +3,10 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "lint": "eslint resources/js",
+        "lint:fix": "eslint resources/js --fix",
+        "format": "prettier --write resources/js resources/css"
     },
     "dependencies": {
         "@ryangjchandler/alpine-clipboard": "^2.3.0",
@@ -15,9 +18,12 @@
     },
     "devDependencies": {
         "@alpinejs/focus": "^3.10.3",
+        "@eslint/js": "^9.39.2",
         "@tailwindcss/vite": "^4.1.11",
         "alpinejs": "^3.10.3",
         "autoprefixer": "^10.4.14",
+        "eslint": "^9.39.2",
+        "globals": "^16.5.0",
         "laravel-echo": "^2.3.4",
         "laravel-vite-plugin": "^1.0.0",
         "postcss": "^8.4.28",

@@ -1,12 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use A2Insights\FilamentSaas\User\Settings;
-// TODO:PR for upgrade
-// use Cog\Contracts\Ban\Bannable as BannableContract;
-// use Cog\Laravel\Ban\Traits\Bannable;
 use A2Insights\FilamentSaas\User\UserPreferences;
+use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
 use Filament\Models\Contracts\HasDefaultTenant;
@@ -23,16 +23,18 @@ use Illuminate\Support\Facades\Storage;
 use Jeffgreco13\FilamentBreezy\Traits\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
-// TODO: Not update username automatically
-// use TaylorNetwork\UsernameGenerator\GeneratesUsernames;
 use TaylorNetwork\UsernameGenerator\FindSimilarUsernames;
 use Wallo\FilamentCompanies\HasCompanies;
 use Wallo\FilamentCompanies\HasConnectedAccounts;
 use Wallo\FilamentCompanies\HasProfilePhoto;
 use Wallo\FilamentCompanies\SetsProfilePhotoFromUrl;
 
+/**
+ * @property-read string $profile_photo_url
+ */
 class User extends Authenticatable implements FilamentUser, HasAvatar, HasDefaultTenant, HasTenants, MustVerifyEmail
 {
+    /** @use HasFactory<UserFactory> */
     use FindSimilarUsernames, HasApiTokens,
         HasCompanies, HasConnectedAccounts, HasFactory, HasProfilePhoto, HasRoles, Notifiable,
         SetsProfilePhotoFromUrl, SoftDeletes, TwoFactorAuthenticatable;
@@ -40,7 +42,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasDefaul
     /**
      * The attributes that are mass assignable.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [
         'name',
@@ -56,7 +58,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasDefaul
     /**
      * The attributes that should be hidden for serialization.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $hidden = [
         'password',
@@ -80,10 +82,6 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasDefaul
 
     public function canAccessPanel(Panel $panel): bool
     {
-        // if ($panel->getId() === 'sysadmin') {
-        //     return $this->hasRole('super_admin');
-        // }
-
         return true;
     }
 
@@ -94,17 +92,22 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasDefaul
 
     public function getFilamentAvatarUrl(): ?string
     {
-        if ($this->avatar_url && config('filament.default_filesystem_disk') === 's3') {
+        if (is_string($this->avatar_url) && $this->avatar_url !== '' && config('filament.default_filesystem_disk') === 's3') {
             return Storage::disk('avatars')->temporaryUrl(
                 $this->avatar_url,
                 now()->addMinutes(60),
             );
         }
 
-        return $this->avatar_url ? Storage::url($this->avatar_url) : null;
+        return is_string($this->avatar_url) && $this->avatar_url !== ''
+            ? Storage::url($this->avatar_url)
+            : null;
     }
 
-    public function getTenants(Panel $panel): array|Collection
+    /**
+     * @return Collection<int, Model>
+     */
+    public function getTenants(Panel $panel): Collection
     {
         return $this->allCompanies();
     }
@@ -112,10 +115,5 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasDefaul
     public function getDefaultTenant(Panel $panel): ?Model
     {
         return $this->currentCompany;
-    }
-
-    public function canComment(): bool
-    {
-        return true;
     }
 }

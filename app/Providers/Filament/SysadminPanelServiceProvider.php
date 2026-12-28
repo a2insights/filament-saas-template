@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers\Filament;
 
+use A2Insights\FilamentSaas\Dashboard\DashboardPlugin;
 use A2Insights\FilamentSaas\Features\FeaturesPlugin;
 use A2Insights\FilamentSaas\Settings\Http\Middleware\Locale;
 use A2Insights\FilamentSaas\Settings\SettingsPlugin;
@@ -11,14 +14,16 @@ use A2Insights\FilamentSaas\User\Filament\Components\Username;
 use A2Insights\FilamentSaas\User\Filament\UserResource;
 use A2Insights\FilamentSaas\User\Http\Middleware\ApplyUserTheme;
 use A2Insights\FilamentSaas\User\UserPlugin;
+use A2Insights\FilamentSaas\User\UserPreferences;
+use App\Filament\Pages\Dashboard;
 use App\Models\User;
 use Awcodes\QuickCreate\QuickCreatePlugin;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use DutchCodingCompany\FilamentDeveloperLogins\FilamentDeveloperLoginsPlugin;
+use Filament\Forms\Components\BaseFileUpload;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Enums\Platform;
@@ -39,6 +44,7 @@ use pxlrbt\FilamentSpotlight\SpotlightPlugin;
 use SpyApp\ThemeAberdeen\ThemeAberdeenPlugin;
 use SpyApp\ThemeEdinburgh\ThemeEdinburghPlugin;
 use SpyApp\ThemeInverness\ThemeInvernessPlugin;
+use VitisStudio\FilamentHoverSidebar\HoverSidebarPlugin;
 
 class SysadminPanelServiceProvider extends PanelProvider
 {
@@ -58,15 +64,13 @@ class SysadminPanelServiceProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->unsavedChangesAlerts()
             ->maxContentWidth(Width::Full)
-            ->pages([
-                Dashboard::class,
-            ])
             ->databaseNotifications()
-            ->databaseNotificationsPolling('30s')
+            ->databaseNotificationsPollingInterval('30s')
             ->plugins([
                 FilamentDeveloperLoginsPlugin::make()
-                    ->enabled(app()->environment('local'))
-                    ->users(fn () => User::all()->pluck('email', 'name')->toArray()),
+                    ->enabled(fn (): bool => app()->environment('local'))
+                    ->switchable(true)
+                    ->users(fn (): array => $this->developerLoginUsers()),
                 BannerPlugin::make()->persistsBannersInDatabase(),
                 QuickCreatePlugin::make()
                     ->includes([
@@ -76,46 +80,45 @@ class SysadminPanelServiceProvider extends PanelProvider
                 FilamentShieldPlugin::make()->registerNavigation(false),
                 BreezyCore::make()
                     ->myProfile(
-                        shouldRegisterUserMenu: true, // Sets the 'account' link in the panel User Menu (default = true)
-                        shouldRegisterNavigation: false, // Adds a main navigation item for the My Profile page (default = false)
-                        hasAvatars: true, // Enables the avatar upload form component (default = false)
-                        slug: 'my-profile' // Sets the slug for the profile page (default = 'my-profile')
+                        shouldRegisterUserMenu: true,
+                        shouldRegisterNavigation: false,
+                        hasAvatars: true,
+                        slug: 'my-profile'
                     )->enableTwoFactorAuthentication(
-                        force: false, // force the user to enable 2FA before they can use the application (default = false)
-                        // action: CustomTwoFactorPage::class // optionally, use a custom 2FA page
+                        force: false,
                     )
-                    // TODO: Disable becouse we cant disable from features settings
-                    // ->enableSanctumTokens(
-                    //     permissions: ['create', 'update', 'view', 'delete'] // optional, customize the permissions (default = ["create", "view", "update", "delete"])
-                    // )
                     ->myProfileComponents([Phone::class, Username::class])
-                    ->avatarUploadComponent(fn ($fileUpload) => $fileUpload
+                    ->avatarUploadComponent(fn (BaseFileUpload $fileUpload): BaseFileUpload => $fileUpload
                         ->visibility('private')
                         ->directory('avatars')
                         ->disk('avatars')),
                 WebhookPlugin::make(),
                 EnvironmentIndicatorPlugin::make(),
+                HoverSidebarPlugin::make()
+                    ->openDelay(90)
+                    ->closeDelay(180),
                 UserPlugin::make(),
+                DashboardPlugin::make()
+                    ->page(Dashboard::class)
+                    ->accountWidget()
+                    ->appInfoWidget()
+                    ->userAccessHeatmapWidget()
+                    ->widgetGrid(),
                 FeaturesPlugin::make(),
                 SettingsPlugin::make(),
                 SystemPlugin::make(),
             ])
-            ->widgets([
-                // Widgets\AccountWidget::class,
-                // Widgets\FilamentInfoWidget::class,
-            ])
-             /* Future themes can be added here following the same pattern */
             ->when(
-                fn () => ! app()->runningInConsole() && Auth::user()?->preferences?->app_theme === 'aberdeen',
-                fn (Panel $panel) => $panel->plugin(ThemeAberdeenPlugin::make())
+                fn (): bool => ! app()->runningInConsole() && $this->currentUserTheme() === 'aberdeen',
+                fn (Panel $panel): Panel => $panel->plugin(ThemeAberdeenPlugin::make())
             )
             ->when(
-                fn () => ! app()->runningInConsole() && Auth::user()?->preferences?->app_theme === 'inverness',
-                fn (Panel $panel) => $panel->plugin(ThemeInvernessPlugin::make())
+                fn (): bool => ! app()->runningInConsole() && $this->currentUserTheme() === 'inverness',
+                fn (Panel $panel): Panel => $panel->plugin(ThemeInvernessPlugin::make())
             )
             ->when(
-                fn () => ! app()->runningInConsole() && Auth::user()?->preferences?->app_theme === 'edinburgh',
-                fn (Panel $panel) => $panel->plugin(ThemeEdinburghPlugin::make())
+                fn (): bool => ! app()->runningInConsole() && $this->currentUserTheme() === 'edinburgh',
+                fn (Panel $panel): Panel => $panel->plugin(ThemeEdinburghPlugin::make())
             )
             ->middleware([
                 EncryptCookies::class,
@@ -140,5 +143,45 @@ class SysadminPanelServiceProvider extends PanelProvider
                 Platform::Mac => '⌘K',
                 default => null,
             });
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function developerLoginUsers(): array
+    {
+        if (! app()->environment('local')) {
+            return [];
+        }
+
+        $query = User::query()->with('roles');
+        $query->getQuery()->orderBy('id')->limit(10);
+
+        return $query
+            ->get()
+            ->mapWithKeys(static function (User $user): array {
+                $roles = $user->roles->pluck('name')->implode(', ');
+                $label = $roles !== '' ? "{$user->name} ({$roles})" : $user->name;
+
+                return [$label => $user->email];
+            })
+            ->all();
+    }
+
+    private function currentUserTheme(): ?string
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            return null;
+        }
+
+        $preferences = $user->preferences;
+
+        if (! $preferences instanceof UserPreferences) {
+            return null;
+        }
+
+        return is_string($preferences->app_theme) ? $preferences->app_theme : null;
     }
 }

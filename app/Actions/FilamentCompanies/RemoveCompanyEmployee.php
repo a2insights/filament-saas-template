@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\FilamentCompanies;
 
 use App\Models\Company;
@@ -48,7 +50,7 @@ class RemoveCompanyEmployee implements RemovesCompanyEmployees
      */
     protected function ensureUserDoesNotOwnCompany(User $companyEmployee, Company $company): void
     {
-        if ($companyEmployee->id === $company->owner->id) {
+        if ($companyEmployee->id === $company->owner?->id) {
             throw ValidationException::withMessages([
                 'company' => [__('filament-companies::default.errors.cannot_leave_company')],
             ])->errorBag('removeCompanyEmployee');

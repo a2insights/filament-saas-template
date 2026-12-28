@@ -1,24 +1,29 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
+use Database\Factories\CompanyFactory;
 use Filament\Models\Contracts\HasAvatar;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Collection;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Wallo\FilamentCompanies\Events\CompanyCreated;
 use Wallo\FilamentCompanies\Events\CompanyDeleted;
 use Wallo\FilamentCompanies\Events\CompanyUpdated;
-use Wallo\FilamentCompanies\FilamentCompanies;
 
 class Company extends Model implements HasAvatar, HasMedia
 {
+    /** @use HasFactory<CompanyFactory> */
     use HasFactory;
+
     use InteractsWithMedia;
 
     protected $table = 'companies';
@@ -26,7 +31,7 @@ class Company extends Model implements HasAvatar, HasMedia
     /**
      * The attributes that are mass assignable.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [
         'user_id',
@@ -59,59 +64,46 @@ class Company extends Model implements HasAvatar, HasMedia
         ];
     }
 
-    public function getFilamentAvatarUrl(): string
+    public function getFilamentAvatarUrl(): ?string
     {
-        /* @phpstan-ignore-next-line */
-        return $this->owner->profile_photo_url;
+        return $this->owner?->profile_photo_url;
     }
 
-    public function getIncrementing()
+    public function getIncrementing(): bool
     {
         return true;
     }
 
-    public static function getCustomColumns(): array
-    {
-        return [
-            'id',
-            'user_id',
-            'name',
-            'personal_company',
-        ];
-    }
-
-    public function initialize()
-    {
-        tenancy()->initialize($this);
-    }
-
-    public function end()
-    {
-        tenancy()->end();
-    }
-
     /**
      * Get the owner of the company.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function owner(): BelongsTo
     {
-        return $this->belongsTo(FilamentCompanies::userModel(), 'user_id');
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     /**
      * Get all the company's users including its owner.
+     *
+     * @return Collection<int, User>
      */
     public function allUsers(): Collection
     {
-        return $this->users->merge([$this->owner]);
+        $owner = $this->owner;
+
+        return $this->users->merge($owner instanceof User ? [$owner] : []);
     }
 
     /**
      * Get all the users that belong to the company.
+     *
+     * @return BelongsToMany<User, $this, Pivot, 'employeeship'>
      */
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(FilamentCompanies::userModel(), FilamentCompanies::employeeshipModel())
+        return $this->belongsToMany(User::class, Employeeship::class)
             ->withPivot('role')
             ->withTimestamps()
             ->as('employeeship');
@@ -119,8 +111,10 @@ class Company extends Model implements HasAvatar, HasMedia
 
     /**
      * Determine if the given user belongs to the company.
+     *
+     * @api
      */
-    public function hasUser(mixed $user): bool
+    public function hasUser(User $user): bool
     {
         return $this->users->contains($user) || $user->ownsCompany($this);
     }
@@ -130,31 +124,33 @@ class Company extends Model implements HasAvatar, HasMedia
      */
     public function hasUserWithEmail(string $email): bool
     {
-        return $this->allUsers()->contains(static function ($user) use ($email) {
-            return $user->email === $email;
-        });
+        return $this->allUsers()->contains(static fn (User $user): bool => $user->email === $email);
     }
 
     /**
      * Determine if the given user has the given permission on the company.
+     *
+     * @api
      */
-    public function userHasPermission(mixed $user, string $permission): bool
+    public function userHasPermission(User $user, string $permission): bool
     {
         return $user->hasCompanyPermission($this, $permission);
     }
 
     /**
      * Get all the pending user invitations for the company.
+     *
+     * @return HasMany<CompanyInvitation, $this>
      */
     public function companyInvitations(): HasMany
     {
-        return $this->hasMany(FilamentCompanies::companyInvitationModel());
+        return $this->hasMany(CompanyInvitation::class);
     }
 
     /**
      * Remove the given user from the company.
      */
-    public function removeUser(mixed $user): void
+    public function removeUser(User $user): void
     {
         if ($user->current_company_id === $this->id) {
             $user->forceFill([
@@ -170,10 +166,10 @@ class Company extends Model implements HasAvatar, HasMedia
      */
     public function purge(): void
     {
-        $this->owner()->where('current_company_id', $this->id)
+        $this->owner()->getQuery()->where('current_company_id', $this->id)
             ->update(['current_company_id' => null]);
 
-        $this->users()->where('current_company_id', $this->id)
+        $this->users()->getQuery()->where('current_company_id', $this->id)
             ->update(['current_company_id' => null]);
 
         $this->users()->detach();

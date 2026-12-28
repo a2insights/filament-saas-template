@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\FilamentCompanies;
 
 use App\Models\Company;
 use App\Models\User;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Validator as ValidationValidator;
 use Wallo\FilamentCompanies\Contracts\AddsCompanyEmployees;
 use Wallo\FilamentCompanies\Events\AddingCompanyEmployee;
 use Wallo\FilamentCompanies\Events\CompanyEmployeeAdded;
@@ -58,28 +60,35 @@ class AddCompanyEmployee implements AddsCompanyEmployees
     /**
      * Get the validation rules for adding a company employee.
      *
-     * @return array<string, Rule|array|string>
+     * @return array<string, list<Role|string>>
      */
     protected function rules(): array
     {
-        return array_filter([
+        $rules = [
             'email' => ['required', 'email', 'exists:users'],
-            'role' => FilamentCompanies::hasRoles()
-                ? ['required', 'string', new Role]
-                : null,
-        ]);
+        ];
+
+        if (FilamentCompanies::hasRoles()) {
+            $rules['role'] = ['required', 'string', new Role];
+        }
+
+        return $rules;
     }
 
     /**
      * Ensure that the user is not already on the company.
+     *
+     * @return Closure(ValidationValidator): void
      */
     protected function ensureUserIsNotAlreadyOnCompany(Company $company, string $email): Closure
     {
-        return static function ($validator) use ($company, $email) {
+        return static function (ValidationValidator $validator) use ($company, $email): void {
+            $message = __('filament-companies::default.errors.user_belongs_to_company');
+
             $validator->errors()->addIf(
                 $company->hasUserWithEmail($email),
                 'email',
-                __('filament-companies::default.errors.user_belongs_to_company')
+                is_string($message) ? $message : 'User already belongs to company.'
             );
         };
     }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\FilamentCompanies;
 
 use App\Models\Company;
@@ -26,12 +28,12 @@ class CreateNewUser implements CreatesNewUsers
             'terms' => FilamentCompanies::hasTermsAndPrivacyPolicyFeature() ? ['accepted', 'required'] : '',
         ])->validate();
 
-        return DB::transaction(function () use ($input) {
-            return tap(User::create([
-                'name' => $input['name'],
-                'email' => $input['email'],
-                'password' => Hash::make($input['password']),
-            ]), function (User $user) {
+        return DB::transaction(function () use ($input): User {
+            return tap(User::query()->create([
+                'name' => $input['name'] ?? '',
+                'email' => $input['email'] ?? '',
+                'password' => Hash::make($input['password'] ?? ''),
+            ]), function (User $user): void {
                 $this->createCompany($user);
             });
         });
@@ -42,7 +44,7 @@ class CreateNewUser implements CreatesNewUsers
      */
     protected function createCompany(User $user): void
     {
-        $user->ownedCompanies()->save(Company::forceCreate([
+        $user->ownedCompanies()->save(Company::query()->forceCreate([
             'user_id' => $user->id,
             'name' => explode(' ', $user->name, 2)[0]."'s Company",
             'personal_company' => true,

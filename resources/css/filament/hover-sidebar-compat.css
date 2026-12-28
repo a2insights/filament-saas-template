@@ -1,0 +1,25 @@
+:root {
+    /* Needed by Filament's sidebar store (sidebar.js) so desktop isn't misdetected as mobile */
+    --breakpoint-lg: 64rem;
+
+    /*
+     * vitisstudio/filament-hover-sidebar references --collapsed-sidebar-width,
+     * while Filament v4+ defines --sidebar-collapsed-width on :root.
+     */
+    --collapsed-sidebar-width: var(--sidebar-collapsed-width, 4.5rem);
+}
+
+@media (min-width: 1024px) {
+    /* Hide the classic scrollbar inside the narrow collapsed rail so icons stay centered and unclipped */
+    body.fhs.fi-body-has-sidebar-collapsible-on-desktop:not(.fhs-pinned)
+        .fi-sidebar:not(.fi-sidebar-open)
+        .fi-sidebar-nav {
+        scrollbar-width: none;
+    }
+
+    body.fhs.fi-body-has-sidebar-collapsible-on-desktop:not(.fhs-pinned)
+        .fi-sidebar:not(.fi-sidebar-open)
+        .fi-sidebar-nav::-webkit-scrollbar {
+        display: none;
+    }
+}

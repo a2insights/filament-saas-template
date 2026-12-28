@@ -13,31 +13,46 @@
         }
     ],
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "a2insights/filament-saas": "dev-main",
         "andrewdwallo/filament-companies": "dev-l13-compatibility",
-        "barryvdh/laravel-debugbar": "^4.2",
+        "dutchcodingcompany/filament-developer-logins": "^2.2",
+        "flowframe/laravel-trend": "^0.5",
+        "johnrivera7/filament-custom-dashboard-widgets": "^1.0",
         "laravel/framework": "^13.8",
         "laravel/tinker": "^3.0",
         "mansoor/filament-versionable": "^5.1",
-        "tightenco/ziggy": "^2.3"
+        "nben/filament-record-nav": "^2.1",
+        "tightenco/ziggy": "^2.6",
+        "vitisstudio/filament-hover-sidebar": "^0.1.3"
     },
     "require-dev": {
+        "barryvdh/laravel-debugbar": "^4.2",
+        "captainhook/captainhook": "^5.29",
         "doctrine/dbal": "^3.6",
-        "fakerphp/faker": "^1.23",
-        "filament/upgrade": "^4.0",
+        "driftingly/rector-laravel": "^2.6",
+        "fakerphp/faker": "^1.24",
         "jasonmccreary/laravel-test-assertions": "^2.4",
-        "larastan/larastan": "^3.7",
-        "laravel/boost": "^2.2",
-        "laravel-lang/lang": "^15.25",
+        "larastan/larastan": "^3.9",
+        "laravel-lang/lang": "^15.29",
         "laravel-shift/blueprint": "^2.10",
-        "laravel/pint": "^1.24",
+        "laravel/boost": "^2.2",
+        "laravel/pail": "^1.2",
+        "laravel/pint": "^1.29",
         "laravel/sail": "^1.41",
         "mockery/mockery": "^1.6",
-        "nunomaduro/collision": "^8.6",
-        "pestphp/pest": "^4.0",
+        "nunomaduro/collision": "^8.9",
+        "nunomaduro/phpinsights": "*",
+        "peckphp/peck": "^0.3.0",
+        "pestphp/pest": "^4.4",
         "pestphp/pest-plugin-laravel": "^4.0",
-        "phpunit/phpunit": "^12.0",
+        "pestphp/pest-plugin-profanity": "^4.2",
+        "pestphp/pest-plugin-type-coverage": "^4.0",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/phpstan-strict-rules": "^2.0",
+        "rector/rector": "^2.6",
+        "shipmonk/composer-dependency-analyser": "^1.8",
+        "shipmonk/dead-code-detector": "^1.5",
         "spatie/laravel-ignition": "^2.9"
     },
     "autoload": {
@@ -68,6 +83,26 @@
             "@php artisan key:generate --ansi",
             "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
             "@php artisan migrate --graceful --ansi"
+        ],
+        "test": "vendor/bin/pest",
+        "test-coverage": "vendor/bin/pest --coverage",
+        "test-arch": "vendor/bin/pest tests/ArchTest.php",
+        "test-mutate": "vendor/bin/pest --mutate --parallel",
+        "type-coverage": "vendor/bin/pest --type-coverage",
+        "profanity": "vendor/bin/pest --profanity",
+        "format": "vendor/bin/pint",
+        "format-test": "vendor/bin/pint --test",
+        "analyse": "vendor/bin/phpstan analyse --memory-limit=2G",
+        "phpstan": "vendor/bin/phpstan analyse --memory-limit=2G",
+        "rector": "vendor/bin/rector process",
+        "rector-dry": "vendor/bin/rector process --dry-run",
+        "peck": "vendor/bin/peck",
+        "deps": "vendor/bin/composer-dependency-analyser",
+        "insights": "@php artisan insights --no-interaction",
+        "qa": [
+            "@format-test",
+            "@analyse",
+            "@test-arch"
         ]
     },
     "extra": {
@@ -80,6 +115,7 @@
         "preferred-install": "dist",
         "sort-packages": true,
         "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true,
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
         }
