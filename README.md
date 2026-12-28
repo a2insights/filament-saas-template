@@ -1,5 +1,43 @@
 # Filament SaaS
 
+<!-- CI & Coverage -->
+[![CI](https://github.com/a2insights/filament-saas-template/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/a2insights/filament-saas-template/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/a2insights/filament-saas-template/branch/main/graph/badge.svg)](https://codecov.io/gh/a2insights/filament-saas-template)
+
+<!-- Tests -->
+[![Pest](https://img.shields.io/badge/Pest-v4-F43F5E?style=flat-square)](https://pestphp.com)
+[![Arch Tests](https://img.shields.io/badge/Arch%20Tests-Pest-F43F5E?style=flat-square)](tests/ArchTest.php)
+
+<!-- Quality & Static Analysis -->
+[![PHPStan](https://img.shields.io/badge/PHPStan-level%20max-2563EB?style=flat-square&logo=php&logoColor=white)](phpstan.neon)
+[![Larastan](https://img.shields.io/badge/Larastan-v3-FF2D20?style=flat-square&logo=laravel&logoColor=white)](phpstan.neon)
+[![Laravel Pint](https://img.shields.io/badge/Code%20Style-Laravel%20Pint-FF2D20?style=flat-square&logo=laravel&logoColor=white)](pint.json)
+[![Rector](https://img.shields.io/badge/Rector-v2-10B981?style=flat-square)](rector.php)
+[![Peck](https://img.shields.io/badge/Peck-Spellcheck-F59E0B?style=flat-square)](peck.json)
+[![PHP Insights](https://img.shields.io/badge/Audit-PHP%20Insights-0EA5E9?style=flat-square)](composer.json)
+[![ESLint](https://img.shields.io/badge/ESLint-v9-4B32C3?style=flat-square&logo=eslint&logoColor=white)](eslint.config.js)
+[![Prettier](https://img.shields.io/badge/Prettier-v3-F7B93E?style=flat-square&logo=prettier&logoColor=black)](.prettierrc)
+
+<!-- Stack -->
+[![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?style=flat-square&logo=php&logoColor=white)](composer.json)
+[![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?style=flat-square&logo=laravel&logoColor=white)](composer.json)
+[![Filament](https://img.shields.io/badge/Filament-v5-FDAE4B?style=flat-square)](composer.json)
+[![Livewire](https://img.shields.io/badge/Livewire-v4-FB70A9?style=flat-square&logo=livewire&logoColor=white)](composer.json)
+[![Alpine.js](https://img.shields.io/badge/Alpine.js-v3-8BC0D0?style=flat-square&logo=alpinedotjs&logoColor=black)](package.json)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](package.json)
+[![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?style=flat-square&logo=mysql&logoColor=white)](docker-compose.yml)
+[![Redis](https://img.shields.io/badge/Redis-Alpine-DC382D?style=flat-square&logo=redis&logoColor=white)](docker-compose.yml)
+[![License](https://img.shields.io/badge/License-MIT-22C55E?style=flat-square)](LICENSE.md)
+
+<details>
+<summary>Coverage Graphs (Codecov)</summary>
+
+| Sunburst | Grid | Icicle |
+| :---: | :---: | :---: |
+| [![Sunburst](https://codecov.io/gh/a2insights/filament-saas-template/graphs/sunburst.svg)](https://codecov.io/gh/a2insights/filament-saas-template) | [![Grid](https://codecov.io/gh/a2insights/filament-saas-template/graphs/tree.svg)](https://codecov.io/gh/a2insights/filament-saas-template) | [![Icicle](https://codecov.io/gh/a2insights/filament-saas-template/graphs/icicle.svg)](https://codecov.io/gh/a2insights/filament-saas-template) |
+
+</details>
+
 ## A stable version is coming.
 All changes in the database during the beta versions need to be updated manually. In the first stable versions, I will not introduce several breaking changes without migrations.
 
@@ -12,8 +50,6 @@ Flexibility: Adapts to different use cases and requirements.
 Scalability: Designed to handle growing user bases.
 Security: Protects user data.
 Get started today and build your multi-tenant SaaS application with confidence.
-
-[![GitHub license](https://img.shields.io/github/license/gothinkster/laravel-realworld-example-app.svg)](/LICENSE)
 
 ## Introduction
 
